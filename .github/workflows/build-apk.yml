@@ -21,37 +21,28 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Gradle 8.5
-        uses: gradle/actions/setup-gradle@v3
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
         with:
-          gradle-version: '8.5'
+          packages: 'platforms;android-34 build-tools;34.0.0'
+
+      - name: Accept licenses
+        run: yes | sdkmanager --licenses || true
 
       - name: Build debug APK
         run: |
           set -o pipefail
           gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log | tail -120
 
-      - name: Show build result
-        run: |
-          echo "=== BUILD OUTPUT DIR ==="
-          find app/build/outputs -type f 2>/dev/null || echo "No output directory"
-          echo "=== LAST 30 LINES OF BUILD LOG ==="
-          tail -30 build.log
+      - name: Show build errors
+        if: failure()
+        run: grep -A 10 "What went wrong" build.log || tail -60 build.log
 
-      - name: Upload APK as artifact
+      - name: List output
+        run: find app/build/outputs -type f 2>/dev/null || echo "No output"
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: HuanjieVote-APK
           path: android-apk/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk /tmp/HuanjieVote.apk
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          release_name: 实时计票 v1.0.${{ github.run_number }}
-          files: /tmp/HuanjieVote.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
