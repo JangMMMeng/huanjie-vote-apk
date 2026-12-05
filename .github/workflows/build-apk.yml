@@ -27,10 +27,16 @@ jobs:
           gradle-version: '8.5'
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log | tail -120
 
-      - name: List output
-        run: ls -la app/build/outputs/apk/debug/
+      - name: Show build result
+        run: |
+          echo "=== BUILD OUTPUT DIR ==="
+          find app/build/outputs -type f 2>/dev/null || echo "No output directory"
+          echo "=== LAST 30 LINES OF BUILD LOG ==="
+          tail -30 build.log
 
       - name: Upload APK as artifact
         uses: actions/upload-artifact@v4
