@@ -2,44 +2,27 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: android-apk
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
           java-version: '17'
+          distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'platforms;android-34 build-tools;34.0.0'
+      - name: Build APK
+        working-directory: android-apk
+        run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Accept licenses
-        run: yes | sdkmanager --licenses || true
-
-      - name: Build debug APK
-        run: |
-          set -o pipefail
-          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log | tail -120
-
-      - name: Show build errors
-        if: failure()
-        run: grep -A 10 "What went wrong" build.log || tail -60 build.log
-
-      - name: List output
-        run: find app/build/outputs -type f 2>/dev/null || echo "No output"
+      - name: Find APK
+        run: find android-apk -name "*.apk" -type f
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
